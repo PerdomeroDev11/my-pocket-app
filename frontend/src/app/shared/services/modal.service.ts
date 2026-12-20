@@ -18,6 +18,7 @@ export class ModalService {
   open<TComponent, TData = unknown, TResult = unknown>(
     component: Type<TComponent>,
     data?: TData,
+    options: { disableBackdropClose?: boolean } = {},
   ): ModalRef<TResult> {
     const overlayRef = this.overlay.create({
       hasBackdrop: true,
@@ -39,7 +40,9 @@ export class ModalService {
       resolveFn(result);
     };
 
-    overlayRef.backdropClick().subscribe(() => close());
+    if (!options.disableBackdropClose) {
+      overlayRef.backdropClick().subscribe(() => close());
+    }
 
     const injector = Injector.create({
       providers: [

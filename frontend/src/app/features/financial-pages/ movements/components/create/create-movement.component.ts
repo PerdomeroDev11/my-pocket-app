@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { MODAL_DATA } from '../../../../../shared/tokens/modal-data.token';
 import { MODAL_REF, ModalRef } from '../../../../../shared/services/modal.service';
+import {  FinancialInstitutionsService } from '../../../../financial-institutions/financial-institutions.service';
 import { CreateMovementInterface, ModalMovementData, TypeMovementEnum } from '../../interfaces/movements.interface';
 import { MovementsService } from '../../movemets.service';
 import {  FinancialInstitutionsResponse } from '../../../../financial-institutions/interfaces/financial-institutions';
@@ -42,7 +43,7 @@ import { OptionsFinancialInstitutuionComponent } from '../../../../financial-ins
             formControlName="description"
             rows="3"
             class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-            placeholder="e.g. Utilities payment, share 1/9"
+            placeholder="e.g. Utilities payment, salary income"
           ></textarea>
         </div>
 
@@ -112,7 +113,12 @@ export class CreateMovementComponent {
   private fb = inject(FormBuilder);
   private toastr = inject(ToastrService);
   private movementsService = inject(MovementsService);
-  private modalRef = inject(MODAL_REF) as ModalRef<boolean>;
+  private institutionsService = inject(FinancialInstitutionsService);
+  private modalRef = inject(MODAL_REF) as ModalRef<
+    | { success: true; movementId?: string; typeMovement?: TypeMovementEnum; isPay?: boolean }
+    | { success: false }
+    | undefined
+  >;
   private modalData = inject(MODAL_DATA) as ModalMovementData;
 
   readonly isLoading = signal(false);
@@ -131,9 +137,9 @@ export class CreateMovementComponent {
 
   movementForm = this.fb.nonNullable.group({
     name: ['', [Validators.required]],
-    description: [''],
+    description: ['', [Validators.required]],
     amount: [0, [Validators.required, Validators.min(0.01)]],
-    date: [new Date(), [Validators.required]],
+    date: [new Date().toISOString().slice(0, 10), [Validators.required]],
     isPay: [false],
     typeMovement: [TypeMovementEnum.EXPENSE, [Validators.required]],
     institutionFinancialId: [null as string | null],
@@ -169,8 +175,8 @@ export class CreateMovementComponent {
     };
 
     this.movementsService.createMovement(payload, pageId, categoryId).subscribe({
-      next: () => {
-        this.handleSuccess();
+      next: (createdMovement: { id?: string; typeMovement?: TypeMovementEnum; isPay?: boolean } | undefined) => {
+        this.handleSuccess(createdMovement);
       },
       error: (err: HttpErrorResponse) => {
         this.handleError(err);
@@ -179,15 +185,20 @@ export class CreateMovementComponent {
   }
 
   onCancel(): void {
-    this.modalRef.close(false);
+    this.modalRef.close({ success: false });
   }
 
 
 
-  private handleSuccess(): void {
+  private handleSuccess(createdMovement?: { id?: string; typeMovement?: TypeMovementEnum; isPay?: boolean }): void {
     this.isLoading.set(false);
     this.toastr.success('Movement created successfully');
-    this.modalRef.close(true);
+    this.modalRef.close({
+      success: true,
+      movementId: createdMovement?.id,
+      typeMovement: createdMovement?.typeMovement ?? this.movementForm.getRawValue().typeMovement as TypeMovementEnum,
+      isPay: Boolean(this.movementForm.getRawValue().isPay),
+    });
   }
 
   private handleError(err: HttpErrorResponse): void {

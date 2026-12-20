@@ -5,6 +5,7 @@ import { MovementResponseInterface } from '../../interfaces/movements.interface'
 import { UpdateMovementComponent } from './update-movement.component';
 import { BalancesServices } from '../../../../balances/balances.service';
 import { CategoriesService } from '../../../categorires/categories.service';
+import { InvestmentServices } from '../../../../investments/investment.service';
 
 @Component({
   selector: 'app-button-Update-movement',
@@ -26,6 +27,7 @@ export class ButtonUpdateMovementComponent {
   private financialPageService = inject(FinancialPageService);
   private balanceService = inject(BalancesServices);
   private categoryService = inject(CategoriesService);
+  private investmentService = inject(InvestmentServices);
 
   movement = input.required<MovementResponseInterface>();
   categoryId = input.required<string>();
@@ -45,6 +47,7 @@ export class ButtonUpdateMovementComponent {
       this.financialPageService.emitPageFinancialDate();
       this.categoryService.emitCategoryDate();
       this.balanceService.refreshBalance();
+      this.investmentService.refreshInvestments();
     }
   }
 }

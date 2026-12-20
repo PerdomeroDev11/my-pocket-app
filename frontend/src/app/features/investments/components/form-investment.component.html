@@ -1,0 +1,102 @@
+<div class="max-h-[90dvh] w-[min(40rem,92vw)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl scrollbar-thin [scrollbar-color:rgba(148,163,184,0.65)_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400/60 [&::-webkit-scrollbar-track]:bg-transparent">
+  <div class="mb-5 flex items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">Investment</p>
+      <h2 class="text-xl font-semibold text-slate-900">Create investment</h2>
+    </div>
+    <button type="button" class="text-sm text-slate-500 hover:text-slate-800" (click)="onCancel()">
+      Close
+    </button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6 text-slate-800">
+    <div class="space-y-1">
+      <label class="block text-sm font-semibold text-slate-700">Investment Type</label>
+      <select formControlName="type" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        <option value="" disabled selected>Select an investment type...</option>
+        @for (typeOption of investmentTypes; track typeOption) {
+          <option [value]="typeOption">{{ typeOption }}</option>
+        }
+      </select>
+    </div>
+
+    <div formGroupName="createInvestment" class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 shadow-sm">
+      <h3 class="border-b border-slate-200 pb-2 text-base font-bold text-slate-900">Account Details</h3>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Name</label>
+        <input type="text" formControlName="name" placeholder="e.g. Retirement Fund, Tech Stocks" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Horizon</label>
+          <select formControlName="horizon" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+            <option value="" disabled selected>Select horizon</option>
+            @for (horizon of investmentHorizons; track horizon) {
+              <option [value]="horizon">{{ horizon }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Goal</label>
+          <input type="number" formControlName="goal" placeholder="0.00" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+        </div>
+      </div>
+    </div>
+
+    <div formGroupName="createMovementInvestment" class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 shadow-sm">
+      <h3 class="border-b border-slate-200 pb-2 text-base font-bold text-slate-900">Initial Movement</h3>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Transaction Type</label>
+        <select formControlName="type" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          <option value="" disabled selected>Select transaction type</option>
+          @for (txType of transactionTypes; track txType) {
+            <option [value]="txType">{{ txType }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (form.get('type')?.value === InvestmentType.CDT || form.get('type')?.value === InvestmentType.REAL_STATE || form.get('type')?.value === InvestmentType.LOAN) {
+      <div formGroupName="createInvestmentCategoryFixed" class="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-sm">
+        <h3 class="border-b border-emerald-200 pb-2 text-base font-bold text-emerald-900">Fixed Asset Data</h3>
+
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-800">Fixed Category Name</label>
+          <input type="text" formControlName="name" placeholder="e.g. CDT Bancolombia" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-800">Fee Paid</label>
+            <input type="number" formControlName="feePaied" placeholder="0.00" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-800">Fee</label>
+            <input type="number" formControlName="fee" placeholder="0.00" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-800">Interest</label>
+            <input type="number" formControlName="interest" placeholder="0.00" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="flex justify-end gap-3 pt-2">
+      @if (!requiredForPayment) {
+      <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" (click)="onCancel()">
+        Cancel
+      </button>
+      }
+      <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2">
+        Save Investment
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,177 @@
+<section class=" p-4 shadow-lg shadow-slate-950/20">
+  <div class="mb-5 items-center  ">
+    <div class="mb-5 border-b-2 border-white/10 pb-2">
+      <h3 class="text-3xl font-semibold text-white">INVESTMENTS</h3>
+    </div>
+    <p>Welcome to your investment portfolio. This section is designed to help you visualize your asset allocation, track market valuations, and evaluate your overall financial returns in one place.</p>
+  </div>
+  <app-balance-investment class="p-10 border-slate-600"/>
+
+  @if (isLoading()) {
+    <div class="flex items-center justify-center py-10 text-sm text-slate-400">Loading investments...</div>
+  } @else if (!categoriesVariable().length && !categoriesFixeds().length) {
+    <div class="rounded-xl p-8 text-center text-sm text-slate-400">
+      You don't have any investments yet.
+    </div>
+  } @else {
+    <div class="space-y-8">
+      <!-- Fixed Investments -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h4 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">Fixed</h4>
+          <span class="text-xs text-slate-400">{{ categoriesFixeds().length }} assets</span>
+        </div>
+
+        @if (categoriesFixeds().length) {
+          <div class="overflow-x-auto bg-mist-900 rounded-2xl">
+            <table class="min-w-full divide-y  text-left text-sm text-slate-200">
+              <thead class="bg-blue-900 text-slate-300">
+                <tr>
+                  <th class="px-4 py-3 font-medium">Name</th>
+                  <th class="px-4 py-3 font-medium">Amount Invested</th>
+                  <th class="px-4 py-3 font-medium">Fees</th>
+                  <th class="px-4 py-3 font-medium">Fees Paid</th>
+                  <th class="px-4 py-3 font-medium">Fee Value</th>
+                  <th class="px-4 py-3 font-medium">Interest</th>
+                  <th class="px-4 py-3 font-medium">Benefit</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700 bg-transparent">
+                @for (investment of categoriesFixeds(); track investment.id) {
+                  @let account = getFixedAccount(investment);
+                  <tr>
+                    <td class="px-4 py-3 font-medium text-white">
+                      {{ account?.name || investment.name || 'Fixed Investment' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      {{ getInvestmentMovementAmount(account) | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">{{ formatDecimal(investment.fee) }}</td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <span class="min-w-8">{{ formatDecimal(investment.feePaied) }}</span>
+                        <div class="flex flex-col">
+                          <button
+                            type="button"
+                            class="flex h-5 w-5 items-center justify-center rounded text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                            (click)="adjustFeePaid(investment, 1)"
+                            [disabled]="toNumber(investment.feePaied) >= toNumber(investment.fee) || updatingFeePaidIds().has(investment.id)"
+                            [attr.aria-label]="'Increase paid fees for ' + (account?.name || investment.name || 'fixed investment')"
+                          >▲</button>
+                          <button
+                            type="button"
+                            class="flex h-5 w-5 items-center justify-center rounded text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                            (click)="adjustFeePaid(investment, -1)"
+                            [disabled]="toNumber(investment.feePaied) <= 0 || updatingFeePaidIds().has(investment.id)"
+                            [attr.aria-label]="'Decrease paid fees for ' + (account?.name || investment.name || 'fixed investment')"
+                          >▼</button>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      {{ investment.valueFee ?? 0 | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">{{ formatDecimal(investment.interest) }}</td>
+                    <td class="px-4 py-3 font-medium">
+                      @let profit = toNumber(account?.benefit);
+                      <span
+                        class="inline-flex items-center gap-1.5"
+                        [class.text-emerald-400]="profit > 0"
+                        [class.text-red-400]="profit < 0"
+                        [class.text-slate-300]="profit === 0"
+                      >
+                        @if (profit > 0) {
+                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
+                          </svg>
+                        } @else if (profit < 0) {
+                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m7 7 10 10M17 7v10H7" />
+                          </svg>
+                        }
+                        {{ profit | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="rounded-xl p-4 text-sm text-slate-400">
+            You don't have any fixed investments yet.
+          </div>
+        }
+      </div>
+
+      <!-- Variable Investments -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h4 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">Variables</h4>
+          <span class="text-xs text-slate-400">{{ categoriesVariable().length }} assets</span>
+        </div>
+
+        @if (categoriesVariable().length) {
+          <div class="overflow-x-auto rounded-2xl  bg-mist-900 ">
+            <table class="min-w-full divide-y  text-left text-sm text-slate-200">
+              <thead class="bg-blue-900 text-slate-300">
+                <tr>
+                  <th class="px-4 py-3 font-medium">Symbol</th>
+                  <th class="px-4 py-3 font-medium">Quantity</th>
+                  <th class="px-4 py-3 font-medium">Current Price</th>
+                  <th class="px-4 py-3 font-medium">Total Invested</th>
+                  <th class="px-4 py-3 font-medium">Goal</th>
+                  <th class="px-4 py-3 font-medium">Profit</th>
+                </tr>
+              </thead>
+              <tbody class="  bg-transparent ">
+                @for (investment of categoriesVariable(); track investment.id) {
+                  @let account = getVariableAccount(investment);
+                  <tr>
+                    <td class="px-4 py-3 font-medium text-white">
+                      {{ account?.ticker || investment.symbol || 'No symbol' }}
+                    </td>
+                    <td class="px-4 py-3">{{ formatDecimal(investment.quantity) }}</td>
+                    <td class="px-4 py-3">
+                      {{ getMarketPrice(investment) | currency:'USD':'code':'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      {{ investment.totalAmount | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      {{ account?.goal ?? 0 | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 font-medium">
+                      @let profit = toNumber(account?.benefit);
+                      <span
+                        class="inline-flex items-center gap-1.5"
+                        [class.text-emerald-400]="profit > 0"
+                        [class.text-red-400]="profit < 0"
+                        [class.text-slate-300]="profit === 0"
+                      >
+                        @if (profit > 0) {
+                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
+                          </svg>
+                        } @else if (profit < 0) {
+                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m7 7 10 10M17 7v10H7" />
+                          </svg>
+                        }
+                        {{ profit | currency:(userService.currentUser()?.currency ?? 'COP'):'symbol-narrow':'1.2-2' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="rounded-xl p-4 text-sm text-slate-400">
+            You don't have any variable investments yet.
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

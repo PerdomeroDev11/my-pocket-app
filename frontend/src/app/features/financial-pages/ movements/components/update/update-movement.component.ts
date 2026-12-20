@@ -8,6 +8,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { MODAL_DATA } from "../../../../../shared/tokens/modal-data.token";
 import { FinancialInstitutionsResponse } from "../../../../financial-institutions/interfaces/financial-institutions";
 import { OptionsFinancialInstitutuionComponent } from "../../../../financial-institutions/components/options-institutions.component";
+import { InvestmentServices } from "../../../../investments/investment.service";
 
 @Component({
     selector: 'app-update-movement',
@@ -21,6 +22,7 @@ export class UpdateMovementComponent implements OnInit {
     private modalRef = inject(MODAL_REF) as ModalRef<boolean>
     private modalData = inject(MODAL_DATA) as ModalMovementData
     private fb = inject(FormBuilder)
+    private investmentService = inject(InvestmentServices)
 
     isLoading = signal<boolean>(false)
     messageError = signal<string | null>(null)
@@ -93,15 +95,25 @@ export class UpdateMovementComponent implements OnInit {
     }
 
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     if (this.formUpdate.invalid) return;
 
-    this.isLoading.set(true);
-
     const rawValue = this.formUpdate.getRawValue();
+    const currentMovement = this.movement();
+    const nextType = rawValue.typeMovement as TypeMovementEnum;
+    if (
+      rawValue.isPay === true &&
+      nextType === TypeMovementEnum.INVESTMENT &&
+      (!currentMovement?.isPay || currentMovement.typeMovement !== TypeMovementEnum.INVESTMENT)
+    ) {
+      const isReady = await this.investmentService.prepareInvestmentMovementForPayment(this.movementId());
+      if (!isReady) return;
+    }
+
+    this.isLoading.set(true);
     const payload: UpdateMovementInterface = {
       ...rawValue,
-      typeMovement: rawValue.typeMovement as TypeMovementEnum,
+      typeMovement: nextType,
       amount: rawValue.amount ?? null,
       isPay: rawValue.isPay ?? null,
     };

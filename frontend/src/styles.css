@@ -83,3 +83,19 @@ body {
   background-size: 4px 4px;
   background-repeat: repeat;
 }
+.dark-grid-background {
+  background-color: #111111;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.045), transparent 34rem),
+    linear-gradient(rgba(255, 255, 255, 0.048) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.048) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px,
+    8px 8px,
+    8px 8px;
+  background-position: center;
+}

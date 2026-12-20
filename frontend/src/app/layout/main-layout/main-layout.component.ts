@@ -27,7 +27,7 @@ import { SidebarComponent } from '../../shared/components/sidebar/sidebar.compon
       </div>
 
       <!-- Main Content -->
-      <main class="flex h-full flex-1 flex-col overflow-y-auto bg-black-russian-950 text-black-russian-50">
+      <main class="dark-grid-background flex h-full flex-1 flex-col overflow-y-auto text-black-russian-50">
         
         <!-- Header mobile -->
         <header class="sticky top-0 z-10 border-b border-black-russian-700 bg-black-russian-950/80 px-4 py-3 backdrop-blur-sm lg:hidden shrink-0">

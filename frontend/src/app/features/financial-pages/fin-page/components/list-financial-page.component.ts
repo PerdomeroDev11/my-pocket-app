@@ -89,6 +89,7 @@ export class ListFinancialPageComponent implements OnInit {
 
   pick(page: financialPageResponseInterface) {
     this.financialPageId.set(page.id)
+    this.financialPageService.setSelectedPageId(page.id)
     this.router.navigate(['/financial-pages', page.id])
   }
 

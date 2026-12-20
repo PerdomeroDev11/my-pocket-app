@@ -12,6 +12,7 @@ import { CategoriesComponent } from "../../categorires/components/categories.com
 import { HttpErrorResponse } from "@angular/common/http";
 import { BalanceAvailableComponent } from "../../../balances/components/available/balance-available.component";
 import { CurrencyUserComponent } from "../../../users/components/user/currency-user.component";
+import { InvestmentServices } from "../../../investments/investment.service";
 
 @Component({
     standalone: true,
@@ -30,6 +31,7 @@ import { CurrencyUserComponent } from "../../../users/components/user/currency-u
 })
 export class FinancialPageComponent implements OnInit , OnDestroy {
     private financialPageService = inject(FinancialPageService)
+    private investmentService = inject(InvestmentServices)
     private route = inject(ActivatedRoute)
     private toastr = inject(ToastrService)
     private sub$ = new Subscription()
@@ -50,6 +52,7 @@ export class FinancialPageComponent implements OnInit , OnDestroy {
             const id = params.get('id') || ''
             this.pageId.set(id)
             this.isLoading.set(Boolean(id))
+            this.financialPageService.setSelectedPageId(id || null)
 
             if (id) {
                 this.loadCurrentPageStatus()
@@ -112,6 +115,4 @@ export class FinancialPageComponent implements OnInit , OnDestroy {
         this.toastr.error('Could not change the status')
         console.log('Error changing status:', err)
     }
-
-    
 }

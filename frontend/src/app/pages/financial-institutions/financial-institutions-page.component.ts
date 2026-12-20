@@ -2,7 +2,7 @@ import { Component, } from "@angular/core";
 import { FinancialInstitutuionComponent } from "../../features/financial-institutions/components/financial-page.component";
 
 @Component({
-    selector: 'financial-page',
+    selector: 'financial-institutions',
     standalone: true,
     imports: [FinancialInstitutuionComponent],
     template: `

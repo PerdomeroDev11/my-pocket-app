@@ -7,7 +7,7 @@ import {
     LastPageResponseIdInterfaces, 
     StatusPagesInterface,
 } from "./interface/financial-page.model";
-import { Observable, Subject } from "rxjs";
+import { BehaviorSubject, Observable, Subject } from "rxjs";
 
 @Injectable({providedIn: 'root'})
 export class FinancialPageService {
@@ -17,8 +17,19 @@ export class FinancialPageService {
     private pageFinancialDate = new Subject<void>()
     pageFinancialDate$ = this.pageFinancialDate.asObservable()
 
+    private selectedPageIdSubject = new BehaviorSubject<string | null>(null)
+    selectedPageId$ = this.selectedPageIdSubject.asObservable()
+
     emitPageFinancialDate(){
         this.pageFinancialDate.next()
+    }
+
+    setSelectedPageId(pageId: string | null): void {
+        this.selectedPageIdSubject.next(pageId)
+    }
+
+    getSelectedPageId(): string | null {
+        return this.selectedPageIdSubject.value
     }
 
     createPage(data: CreateFinancialPageInterface): Observable<financialPageResponseInterface>{
