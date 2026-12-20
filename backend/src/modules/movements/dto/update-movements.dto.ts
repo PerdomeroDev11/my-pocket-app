@@ -5,8 +5,7 @@ import { CreateMovementsDto } from "./create-movements.dto";
 import {  TypeMovement } from "@generated/prisma/enums";
 import { NormalizedNumber } from "@/common/decorator/normalized-amount.decorator";
 
-export class UpdateMovementsDto extends CreateMovementsDto{
-}
+export class UpdateMovementsDto extends PartialType(CreateMovementsDto) {}
 export class DeleteMovementDto {
     @Transform(({ value }) => value === 'true' || value === true || value === 1 || value === '1')
     @IsBoolean()

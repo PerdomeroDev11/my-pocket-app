@@ -105,18 +105,19 @@ export class FinancialsPagesService {
         const movementsToCreate = recurrentCategories
         .filter((cat) => cat.movements.length > 0)
         .flatMap((cat) =>
-            cat.movements.map((movement) => ({
-                financialPageId: newPageId,
-                categoryId: cat.id,
-                institutionFinancialId: movement.institutionFinancialId,
-                name: movement.name,
-                description: movement.description,
-                amount: movement.amount,
-                expectAmount: movement.expectAmount,
-                date: new Date(),
-                isPay: false,
-                typeMovement: movement.typeMovement
-            }))
+            cat.movements
+                .filter((movement) => movement.typeMovement !== 'INVESTMENT')
+                .map((movement) => ({
+                    financialPageId: newPageId,
+                    categoryId: cat.id,
+                    institutionFinancialId: movement.institutionFinancialId,
+                    name: movement.name,
+                    description: movement.description,
+                    amount: movement.amount,
+                    date: new Date(),
+                    isPay: false,
+                    typeMovement: movement.typeMovement
+                }))
         );
 
         if(movementsToCreate.length > 0) {

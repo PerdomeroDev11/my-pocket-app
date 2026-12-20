@@ -1,4 +1,4 @@
-import { typeIntitution, typeInvestment } from "@generated/prisma/enums";
+import { typeIntitution} from "@generated/prisma/enums";
 
 export const DEFAULT_INSTITUTIONS = [
     {name: "Nequi" , type: typeIntitution.DIGITALWILLET},

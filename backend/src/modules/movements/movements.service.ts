@@ -10,6 +10,8 @@ import { Prisma } from "@generated/prisma/client";
 import { Movements, TypeMovement } from "@generated/prisma/browser";
 import { MovementWithCategory } from "./entity/return.movements";
 import { CategorieResponse } from "../categories/entity/return-movement.";
+import { InvestmentsService } from "../investments/investments.service";
+import { use } from "passport";
 
 @Injectable()
 export class MovementsService {
@@ -17,7 +19,8 @@ export class MovementsService {
         private readonly prisma: PrismaService,
         @Inject('REDIS_CLIENT') private readonly redis: Redis,
         private imaggeProccess: ImageProcessorService,
-        private storageService: StorageService
+        private storageService: StorageService,
+        private readonly investmentService: InvestmentsService,
     ) { }
 
     async createMovement(
@@ -29,6 +32,7 @@ export class MovementsService {
         await this.verifyCategoryOwnership(categoryId, userId);
 
         const movementDescription = dto.description ?? dto.name ?? 'Movimiento';
+        const shouldApplyPayment = dto.isPay && dto.typeMovement !== 'INVESTMENT';
 
         const createdMovement = await this.prisma.$transaction(async (tx) => {
 
@@ -41,21 +45,22 @@ export class MovementsService {
                     description: movementDescription,
                     amount: dto.amount,
                     date: dto.date ? new Date(dto.date) : new Date(),
-                    isPay: dto.isPay,
+                    isPay: shouldApplyPayment,
                     typeMovement: dto.typeMovement
                 }
             });
 
-            if (dto.isPay ) {
+            if (shouldApplyPayment) {
                 
-                await this.validateEnoughAvailableBalance(userId, dto.amount , dto.isPay, dto.typeMovement);
+                await this.validateEnoughAvailableBalance(userId, dto.amount , shouldApplyPayment, dto.typeMovement);
                 await this.operationMovements(
                     dto.typeMovement,
                     userId,
                     new Prisma.Decimal(String(dto.amount)),
                     tx,
                     dto.isPay,
-                    pageId
+                    pageId,
+                    newMovement.id
                 );
             }
 
@@ -78,6 +83,7 @@ export class MovementsService {
         file?: Express.Multer.File
     ) {
         await this.findAndVerifyOwnership(id, userId);
+        let shouldRefreshInvestmentBenefits = false;
 
         const updateData: Prisma.MovementsUpdateInput = {
             name: dto.name,
@@ -94,7 +100,7 @@ export class MovementsService {
             updateData.receipUrl = await this.storageService.upload(processed, `avatars/${userId}`);
         }
 
-        await this.prisma.$transaction(async (tx) => {
+         await this.prisma.$transaction(async (tx) => {
             const old = await tx.movements.findUniqueOrThrow({ where: { id } }); 
 
             const next = {
@@ -108,18 +114,41 @@ export class MovementsService {
             next.typeMovement !== old.typeMovement ||
             !next.amount.equals(old.amount) ||
             next.isPay !== old.isPay;
-             await this.validateEnoughAvailableBalance(userId,next.amount, next.isPay, next.typeMovement )
-            if (financialChange) {
-                if (old.isPay) {
-                    await this.operationMovements(old.typeMovement, userId,  old.amount, tx, false, old.financialPageId);
+
+            if (next.isPay && next.typeMovement === 'INVESTMENT') {
+                const investmentRelation = await tx.movementsInvestmentAccounts.findFirst({
+                    where: { movementId: id },
+                    include: { investmentAccount: { select: { userId: true } } },
+                });
+
+                if (!investmentRelation) {
+                    throw new BadRequestException('Complete the investment details before marking this movement as paid.');
                 }
-                if (next.isPay) {
-                    await this.operationMovements(next.typeMovement, userId,  next.amount, tx, true, old.financialPageId);
+                if (investmentRelation.investmentAccount.userId !== userId) {
+                    throw new BadRequestException('This movement is linked to an investment owned by another user.');
                 }
             }
 
-        await tx.movements.update({ where: { id }, data: updateData });
+             await this.validateEnoughAvailableBalance(userId,next.amount, next.isPay, next.typeMovement )
+            if (financialChange) {
+                if (old.isPay) {
+                    await this.operationMovements(old.typeMovement, userId,  old.amount, tx, false, old.financialPageId,id);
+                }
+                if (next.isPay) {
+                    await this.operationMovements(next.typeMovement, userId,  next.amount, tx, true, old.financialPageId,id);
+                }
+            }
+
+        
+
+        const update = await tx.movements.update({ where: { id }, data: updateData });
+        shouldRefreshInvestmentBenefits = old.typeMovement === 'INVESTMENT' || update.typeMovement === 'INVESTMENT';
         });
+    
+        if (shouldRefreshInvestmentBenefits) {
+            await this.investmentService.refreshInvestmentFixedBenefits(userId);
+            await this.investmentService.refreshVariableInvestmentBenefits(userId);
+        }
 
         await this.invalidateCache(userId, id, pageId);
     }
@@ -148,10 +177,27 @@ export class MovementsService {
 
     async deleteMovement(id: string, userId: string, dto: DeleteMovementDto, pageId: string, categoryId: string) {
         const movement = await this.findAndVerifyOwnership(id, userId);
-        await this.deleteIsPaied(userId, dto, id , pageId)
+        const investmentRelation = movement.typeMovement === 'INVESTMENT'
+            ? await this.prisma.movementsInvestmentAccounts.findFirst({
+                where: { movementId: id },
+                include: { investmentAccount: true },
+            })
+            : null;
+
+        await this.deleteIsPaied(userId, dto, id, pageId)
+
+        if (movement.isPay && investmentRelation) {
+            if (investmentRelation.investmentAccount.category === 'VARIABLE') {
+                await this.investmentService.refreshVariableInvestmentBenefits(userId);
+            } else if (investmentRelation.investmentAccount.category === 'FIXED') {
+                await this.investmentService.refreshInvestmentFixedBenefits(userId);
+            }
+        }
+
         const deleteMovement = await this.prisma.movements.delete({
             where: { id: movement.id, financialPageId: pageId, categoryId: categoryId }
         })
+         
 
         await this.invalidateCache(userId, id,pageId)
 
@@ -162,7 +208,6 @@ export class MovementsService {
         id: string,
         pageId: string
     ){
-        const cacheMovements = `movements:${userId}:${pageId}`
         const cacheMovement = `movement:${id}`
         const cacheCategory = `category:${userId}`
         const cacheCategoryWithPage = `category:${userId}:${pageId}`
@@ -171,8 +216,8 @@ export class MovementsService {
         const cacheFinancialPage = `financialPage${pageId}`
         const cacheLastPage = `lastPage:${userId}`
         const pageCategoryKeys = await this.redis.keys(`category:${userId}:*`);
+        const movementKeys = await this.redis.keys(`movements:${userId}:${pageId}*`);
 
-        await this.redis.del(cacheMovements);
         await this.redis.del(cacheMovement);
         await this.redis.del(cacheCategory);
         await this.redis.del(cacheCategoryWithPage);
@@ -180,7 +225,10 @@ export class MovementsService {
         await this.redis.del(cacheUserPages);
         await this.redis.del(cacheFinancialPage);
         await this.redis.del(cacheLastPage);
-        await Promise.all(pageCategoryKeys.map((key) => this.redis.del(key)));
+        await Promise.all([
+            ...movementKeys.map((key) => this.redis.del(key)),
+            ...pageCategoryKeys.map((key) => this.redis.del(key)),
+        ]);
     }
 
     private async findAndVerifyOwnership(id: string, userId: string):Promise<MovementWithCategory> {
@@ -259,27 +307,30 @@ export class MovementsService {
         }
     }
 
-    private async deleteIsPaied(userId: string, dto: DeleteMovementDto, id: string,pageId) {
+    private async deleteIsPaied(userId: string, dto: DeleteMovementDto, id: string, pageId: string) {
         const movements = await this.findAndVerifyOwnership(id, userId);
 
-        if (movements.isPay &&  movements.typeMovement === 'INCOME'){
-            await this.validateEnoughAvailableBalance(userId, movements.amount , false ,dto.typeMovement)
-        };
-        if(movements.typeMovement !== 'INCOME' && movements.isPay){
-            await this.validateEnoughAvailableBalance(userId,movements.amount, movements.isPay, movements.typeMovement )
+        if (movements.isPay && movements.typeMovement === 'INCOME') {
+            await this.validateEnoughAvailableBalance(userId, movements.amount, false, dto.typeMovement)
         }
+        if (movements.typeMovement !== 'INCOME' && movements.isPay) {
+            await this.validateEnoughAvailableBalance(userId, movements.amount, movements.isPay, movements.typeMovement)
+        }
+
         await this.prisma.$transaction(async (tx) => {
-            await this.operationMovements(
-                movements.typeMovement,
-                userId,
-                new Prisma.Decimal(String(movements.amount)),
-                tx,
-                false,
-                pageId
-            );
-        });
-        
-        return;
+            if (movements.isPay) {
+                await this.operationMovements(
+                    movements.typeMovement,
+                    userId,
+                    new Prisma.Decimal(String(movements.amount)),
+                    tx,
+                    false,
+                    pageId,
+                    id,
+                )
+            }
+            await this.investmentService.deleteMovementInvestmentVariable(id, userId, movements.isPay, tx)
+        })
     }
     private async operationMovements(
         typeMovement: TypeMovement,
@@ -288,6 +339,7 @@ export class MovementsService {
         tx: Prisma.TransactionClient,
         reversePaid: boolean,
         pageId: string,
+        movementId: string
     ) {
         let amountPaid = amount
         // If 'reversePaid' is false, negate the amount to reuse 
@@ -347,6 +399,8 @@ export class MovementsService {
                     where: { userId_nameBalance: { userId, nameBalance: 'INVESTMENTS' } },
                     data: { balance: { increment: amountPaid } }
                 });
+                console.log('tercer movmentId: ' ,  movementId)
+                await this.investmentService.syncIsPayWithInvestment(reversePaid, movementId, userId, amount, tx)
                 break;
             default:
                 console.log('an error in operation movements')

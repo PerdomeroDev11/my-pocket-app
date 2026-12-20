@@ -19,6 +19,8 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { MovementsModule } from './modules/movements/movements.module';
 import { FinanacialPagesModule } from './modules/financials-pages/financial-page.module';
 import { BalanceSectionModule } from './modules/balance-section/balance-section.module';
+import { InvestmentsModule } from './modules/investments/investments.module';
+import { StockPricesModule } from './apis/stock-prices/stock-prices.module';
 
 
 @Module({
@@ -47,7 +49,9 @@ import { BalanceSectionModule } from './modules/balance-section/balance-section.
     CategoriesModule,
     MovementsModule,
     FinanacialPagesModule,
-    BalanceSectionModule
+    BalanceSectionModule,
+    InvestmentsModule,
+    StockPricesModule,
   ],
   
 })

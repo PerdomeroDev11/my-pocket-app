@@ -6,7 +6,7 @@ import YahooFinance from "yahoo-finance2";
     providers: [
         StockPricesService,
         {
-            provide: 'YAHOO_FIANCE',
+            provide: 'YAHOO_FINANCE',
             useValue: new YahooFinance
         }
     ],
